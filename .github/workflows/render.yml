@@ -1,0 +1,46 @@
+name: Render 7X Documentary
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin_url:
+        description: "Google Drive link for Viral Documentary.plugin (leave blank if uploaded in repo)"
+        required: false
+        default: ""
+      audio_url:
+        description: "Google Drive link for voiceover MP3 (leave blank if uploaded in repo)"
+        required: false
+        default: ""
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg, fonts & Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu fonts-dejavu-core
+          pip install -q numpy opencv-python-headless pillow faster-whisper requests gdown
+
+      - name: Build and Render 1080p Documentary
+        env:
+          PLUGIN_URL: ${{ inputs.plugin_url }}
+          AUDIO_URL: ${{ inputs.audio_url }}
+        run: python3 -u build.py
+
+      - name: Upload Finished Video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enron-7x-documentary
+          path: output/
+          retention-days: 7
